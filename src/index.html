@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Королевская битва — Тактическая RPG-арена</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+</head>
+<body>
+  <div class="cabinet-shell">
+    <header class="cabinet-topbar">
+      <h1 class="cabinet-title">Королевская битва</h1>
+      <p class="round" aria-live="polite">Раунд <span id="round-counter">0</span></p>
+
+      <div class="topbar-actions">
+        <div class="seg-group" role="group" aria-label="Пресеты бойцов">
+          <button type="button" class="seg-btn is-active" data-preset="all" aria-pressed="true">Все 6</button>
+          <button type="button" class="seg-btn" data-preset="base" aria-pressed="false" title="Воин, Лучник, Маг">Базовые</button>
+          <button type="button" class="seg-btn" data-preset="advanced" aria-pressed="false" title="Гном, Арбалетчик, Демиург">Улучшенные</button>
+        </div>
+
+        <button id="btn-rules" type="button">
+          <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+            <path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"/>
+          </svg>
+          Правила
+        </button>
+      </div>
+      <button id="btn-sound" type="button" aria-label="Звук" aria-pressed="true" title="Выключить звук (M)">
+        <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+          <path d="M3 9h4l5-4v14l-5-4H3Z"/>
+          <path class="sound-waves" d="M16 8.5a5 5 0 0 1 0 7M19 5.5a9.3 9.3 0 0 1 0 13"/>
+          <path class="sound-mute" d="m16 9 6 6m0-6-6 6"/>
+        </svg>
+      </button>
+    </header>
+
+    <main class="cabinet-main">
+      <section class="arena-frame" aria-label="Поле сражения">
+        <div class="canvas-stage">
+          <canvas id="arena-canvas" class="arena-canvas" aria-label="Арена сражения"></canvas>
+          <div id="winner-banner" class="victory-ribbon" hidden role="status" aria-live="polite"></div>
+        </div>
+
+        <div class="control-dock" role="toolbar" aria-label="Управление боем">
+          <div class="dock-group dock-group--playback" role="group" aria-label="Ход боя">
+            <button id="btn-toggle" type="button" title="Начать или поставить на паузу (Space)">Начать бой</button>
+            <button id="btn-step" type="button" title="Сыграть один раунд">+1 раунд</button>
+            <button id="btn-instant" type="button" title="Перейти сразу к финалу боя">К финалу</button>
+          </div>
+
+          <div class="timeline-inline" role="group" aria-label="Перемотка по шагам">
+            <button id="btn-prev-step" type="button" class="timeline-step-btn" aria-label="Предыдущий шаг" title="Предыдущий шаг (←)" disabled>◀</button>
+            <input id="timeline-slider" type="range" class="timeline-slider" min="0" max="0" value="0" aria-label="Шкала хода боя" disabled>
+            <button id="btn-next-step" type="button" class="timeline-step-btn" aria-label="Следующий шаг" title="Следующий шаг (→)">▶</button>
+            <span id="timeline-position" class="timeline-position">0 / 0</span>
+          </div>
+
+          <div class="dock-group dock-group--pace">
+            <div class="seg-group seg-group--speed" role="group" aria-label="Скорость анимации">
+              <button type="button" class="seg-btn is-active" data-speed="1" aria-pressed="true">1×</button>
+              <button type="button" class="seg-btn" data-speed="2" aria-pressed="false">2×</button>
+              <button type="button" class="seg-btn" data-speed="4" aria-pressed="false">4×</button>
+            </div>
+            <button id="btn-reset" type="button" title="Запустить новый случайный бой (R)">
+              <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
+                <path d="M4 10a8 8 0 1 1 1 6M4 4v6h6"/>
+              </svg>
+              Новый бой
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <aside class="cabinet-sidebar" aria-label="Сводка и летопись боя">
+        <section class="spotlight-panel" aria-label="Карточка бойца">
+          <div id="fighter-spotlight" class="spotlight-body">
+            <div class="spotlight-head">
+              <img class="spotlight-portrait" width="56" height="56" alt="">
+              <div>
+                <h2 class="spotlight-name"></h2>
+                <p class="spotlight-meta"></p>
+              </div>
+              <button id="btn-unpin" type="button" hidden>Снять</button>
+            </div>
+          </div>
+          <p id="arena-focus-info" aria-live="polite" hidden></p>
+          <div id="luck-gauge" hidden>
+            <span id="luck-gauge-label"></span>
+            <div class="meter-track">
+              <div id="luck-gauge-fill"></div>
+            </div>
+          </div>
+        </section>
+
+        <section class="chronicle-panel" aria-labelledby="chronicle-heading">
+          <h2 id="chronicle-heading">
+            <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+              <path d="M3 21 15 9M6 18C5 10 12 4 22 2l-3 8-5 2h3q-3 6-11 6Z"/>
+            </svg>
+            Летопись боя
+          </h2>
+          <ol id="battle-log" class="battle-log"></ol>
+        </section>
+      </aside>
+
+      <section id="fighter-roster" class="fighter-roster" aria-label="Отряд бойцов"></section>
+    </main>
+  </div>
+
+  <dialog id="rules-dialog" class="rules-dialog" aria-labelledby="rules-title">
+    <div class="rules-dialog-inner">
+      <div class="rules-dialog-header">
+        <h2 id="rules-title" class="rules-dialog-title">Правила боя</h2>
+      </div>
+
+      <div class="rules-dialog-body">
+        <dl class="rules-list">
+          <div class="rules-item">
+            <dt class="rules-term">Порядок хода</dt>
+            <dd class="rules-desc">Живые бойцы ходят по очереди. Каждый выбирает соперника с наименьшим здоровьем (при равном здоровье берёт первого в списке), подходит в пределах своей скорости и бьёт, если цель в радиусе оружия.</dd>
+          </div>
+          <div class="rules-item">
+            <dt class="rules-term">Совпадение клеток</dt>
+            <dd class="rules-desc">Если атакующий и цель стоят на одной клетке, удар наносит двойной урон и отбрасывает цель на шаг вправо.</dd>
+          </div>
+          <div class="rules-item">
+            <dt class="rules-term">Защита и слом оружия</dt>
+            <dd class="rules-desc">Боец сначала пробует заблокировать удар, затем уклониться. Если обе попытки не удались, он теряет здоровье. Удары и блоки изнашивают оружие. Когда оно ломается, боец берёт нож, а после поломки ножа дерётся рукой.</dd>
+          </div>
+          <div class="rules-item">
+            <dt class="rules-term">Шкала оценки удачи</dt>
+            <dd class="rules-desc">Во время удара шкала показывает оценку удачи по формуле боя. При блоке и уклонении она показывает порог срабатывания.</dd>
+          </div>
+        </dl>
+
+        <section class="rules-hotkeys" aria-labelledby="rules-hotkeys-title">
+          <h3 id="rules-hotkeys-title" class="rules-hotkeys-title">Горячие клавиши</h3>
+          <dl class="hotkeys-grid">
+            <div class="hotkey-row">
+              <dt class="hotkey-keys"><kbd class="hotkey-kbd">Space</kbd></dt>
+              <dd class="hotkey-desc">Начать, поставить на паузу или продолжить бой</dd>
+            </div>
+            <div class="hotkey-row">
+              <dt class="hotkey-keys"><kbd class="hotkey-kbd">←</kbd> <kbd class="hotkey-kbd">→</kbd></dt>
+              <dd class="hotkey-desc">Шаг назад или вперёд по летописи</dd>
+            </div>
+            <div class="hotkey-row">
+              <dt class="hotkey-keys"><kbd class="hotkey-kbd">R</kbd></dt>
+              <dd class="hotkey-desc">Запустить новый случайный бой</dd>
+            </div>
+            <div class="hotkey-row">
+              <dt class="hotkey-keys"><kbd class="hotkey-kbd">M</kbd></dt>
+              <dd class="hotkey-desc">Включить или выключить звук</dd>
+            </div>
+            <div class="hotkey-row">
+              <dt class="hotkey-keys"><kbd class="hotkey-kbd">Esc</kbd></dt>
+              <dd class="hotkey-desc">Закрыть правила или снять закрепление бойца</dd>
+            </div>
+          </dl>
+        </section>
+      </div>
+
+      <div class="rules-dialog-footer">
+        <button id="btn-rules-close" type="button">Закрыть</button>
+      </div>
+    </div>
+  </dialog>
+</body>
+</html>
